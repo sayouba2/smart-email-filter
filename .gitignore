@@ -1,0 +1,42 @@
+# Secrets and local environment
+.env
+.env.*
+*.pem
+*.key
+
+# Raw datasets (PII / large files, excluded from version control)
+trec07p/
+*.csv
+
+# Local trained artifacts, SQLite database, and draft backups
+models/
+*.joblib
+.triage/
+*.sqlite3
+*.db
+archive_v1/
+
+# Python and Jupyter
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# LaTeX temporary build files
+*.aux
+*.log
+*.out
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.toc
+
+# OS / Editor / Office lock files
+.DS_Store
+Thumbs.db
+.~lock.*#
+~$*
