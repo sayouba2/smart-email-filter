@@ -4,6 +4,8 @@ import json
 import os
 import re
 import sqlite3
+import sys
+import tempfile
 from datetime import datetime, timezone
 from email import policy
 from email.errors import MessageError
@@ -13,6 +15,10 @@ from html import escape
 from pathlib import Path
 from time import perf_counter
 from urllib.parse import urlparse
+
+_SRC_DIR = str(Path(__file__).resolve().parent)
+if _SRC_DIR not in sys.path:
+    sys.path.insert(0, _SRC_DIR)
 
 import altair as alt
 import pandas as pd
@@ -1036,20 +1042,38 @@ def parse_eml_upload(raw_bytes: bytes) -> dict:
     }
 
 
+def _read_secret(name: str, default: str | None = None) -> str | None:
+    """Read configuration from environment, Streamlit Cloud secrets, or local .env.local."""
+    env_val = os.getenv(name)
+    if env_val and env_val.strip():
+        return env_val.strip()
+    try:
+        secret_val = st.secrets.get(name)
+        if secret_val and str(secret_val).strip():
+            return str(secret_val).strip()
+    except Exception:
+        pass
+    local_env = ROOT / ".env.local"
+    if local_env.exists():
+        val = dotenv_values(local_env).get(name)
+        if val and val.strip():
+            return val.strip()
+    return default
+
+
 def run_agent(subject: str, body: str, mode: str) -> dict:
     if mode == "openai":
-        variables = dotenv_values(ROOT / ".env.local")
-        api_key = os.getenv("OPENAI_API_KEY") or variables.get("OPENAI_API_KEY")
-        if not api_key or not api_key.strip():
+        api_key = _read_secret("OPENAI_API_KEY")
+        if not api_key:
             raise MissingOpenAIKey
-        model = os.getenv("OPENAI_MODEL") or variables.get("OPENAI_MODEL") or DEFAULT_MODEL
+        model = _read_secret("OPENAI_MODEL", DEFAULT_MODEL) or DEFAULT_MODEL
 
     classifier = cached_classifier(str(MODEL_PATH), MODEL_PATH.stat().st_mtime_ns)
     if mode == "local":
         return triage_email(subject, body, classifier)
 
     with OpenAI(
-        api_key=api_key.strip(),
+        api_key=api_key,
         base_url="https://api.openai.com/v1",
         timeout=25.0,
         max_retries=0,
@@ -2005,8 +2029,11 @@ def main():
     try:
         store = TriageStore(DB_PATH)
     except (sqlite3.Error, OSError):
-        st.error("Le stockage SQLite est indisponible. Vérifie le dossier `.triage/`.")
-        st.stop()
+        try:
+            store = TriageStore(Path(tempfile.gettempdir()) / "smartmail_analytics.sqlite3")
+        except (sqlite3.Error, OSError):
+            st.error("Le stockage SQLite est indisponible.")
+            st.stop()
 
     render_sidebar(store)
     render_top_search_bar()

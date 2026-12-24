@@ -7,7 +7,6 @@ textColor = "#1F1F1F"
 font = "sans serif"
 
 [server]
-address = "127.0.0.1"
 headless = true
 
 [browser]

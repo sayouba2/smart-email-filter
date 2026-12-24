@@ -8,9 +8,11 @@
 trec07p/
 *.csv
 
-# Local trained artifacts, SQLite database, and draft backups
-models/
+# Local trained artifacts (except deployed TriageKNN model), SQLite database, and draft backups
+models/*
+!models/trec07_triage_knn.joblib
 *.joblib
+!models/trec07_triage_knn.joblib
 .triage/
 *.sqlite3
 *.db
